@@ -472,9 +472,9 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
   <div id="help"><div class="hbox">
     <h3>遊び方</h3>
     <div class="hstep"><b>1</b><div><strong>大社長が賭けてくる</strong><span>画面の上に、社長の動きが出ます。</span></div></div>
-    <div class="hstep"><b>2</b><div><strong>3秒で1つ選ぶ</strong><span>自分の手札の強さは ● の数で分かります。</span>
+    <div class="hstep"><b>2</b><div><strong>10秒で1つ選ぶ</strong><span>自分の手札の強さは ● の数で分かります。</span>
       <div class="hbtns"><i class="f">FOLD<small>おりる</small></i><i class="c">CALL<small>同じ額で受ける</small></i><i class="a">ALL IN<small>全部出す</small></i></div></div></div>
-    <div class="hstep"><b>3</b><div><strong>10回勝負でカードが1枚</strong><span>選び方と速さから、あなたのポーカータイプ（16種）を診断します。</span></div></div>
+    <div class="hstep"><b>3</b><div><strong>6回勝負でカードが1枚</strong><span>選び方と速さから、あなたのポーカータイプ（16種）を診断します。</span></div></div>
     <p class="hnote">時間切れは左のボタンになります。カードの格は毎回の抽選です（ノーマル 約57%・レア 1/3・最高レア 1/10）。</p>
     <button class="gbtn gold" id="bClose">はじめる</button>
   </div></div>
@@ -489,11 +489,12 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 const CASA = { img:'', link:'', title:'casa のお知らせ（見本）', text:'ここに告知のポップが入ります' };
 const HASHTAG = '3秒ポーカー診断';
 const ASSET = '../assets/';
-const LIMIT = 3000;
+const LIMIT = 10000;   // 1問の考える時間（ミリ秒）
+const QUICK = 7000;    // 平均がこの半分（3.5秒）より速ければ「即決」
 
 // ===== 問題（相手は大社長。opts は左から 消極・中間・最大。ok = 理論どおりの答え）=====
 const STD = [['FOLD','おりる'],['CALL','コール'],['ALL IN','全部出す']];
-const QS = [
+const ALLQ = [
  {scene:'プリフロップ', vs:'Kd Kh', run:'2c 7d 9h 3s 4c', str:5, hand:'As Ah', board:'', opp:'<em>4ベット</em>だ。25BB', name:'AA（最強の手）', opts:[STD[0],STD[1],['ALL IN','5ベット']], ok:'CA'},
  {scene:'プリフロップ・あなたはBTN', vs:'As Kh', run:'7h 7s 2c Ks 9d', str:1, hand:'7c 2d', board:'', opp:'BBは私だ。<em>来るなら来い</em>', name:'72o（最弱の手）', opts:[STD[0],['LIMP','リンプ'],['ALL IN','ジャム']], ok:'F'},
  {scene:'フロップ', vs:'Ah Qs', run:'Kd 3h', str:3, hand:'Ks Kc', board:'Ad 7s 2c', opp:'<em>オーバーベット</em>だ。ポットの1.5倍', name:'KK（ボードにA）', opts:STD, ok:'F'},
@@ -505,13 +506,15 @@ const QS = [
  {scene:'ターン', vs:'Kc Ks', run:'8d', str:3, hand:'Ad 5d', board:'Kd 9d 3s 2c', opp:'<em>オーバーベット</em>だ。ポットの2倍', name:'ナッツフラッシュドロー', opts:STD, ok:'F'},
  {scene:'大会・ヘッズアップ・残り5BB', vs:'Ah Jc', run:'5d 9s 2c 8h 3d', str:4, hand:'Ts Tc', board:'', opp:'<em>最後の勝負</em>だ', name:'TT', opts:[STD[0],['LIMP','リンプ'],['ALL IN','ジャム']], ok:'A'},
 ];
+// 出すのは6問（オーナー指示 2026-11-30「1問10秒で6問ぐらい」）：AA・72o・KK・ドロー・リバーのチェック・最後のTT
+const QS = [0, 1, 2, 3, 6, 9].map(i => ALLQ[i]);
 // 大社長の反応：[顔(1〜4), 台詞の候補, 社長のスタックが減る量]
 const REACT = {
-  Fok: [2, ['…ちっ、読まれたか', 'つまらん奴だ…', 'そこで止まれるのか…'], 6],
+  Fok: [2, ['…ちっ、読まれたか', 'つまらん奴だ…', 'そこで止まれるのか…'], 10],
   Fng: [1, ['まだまだだな', 'その手でおりるのか。ふっ', '臆病者め'], 0],
-  C:   [2, ['ぐぬぬ…', 'な、なぜコールできる…', '見抜かれた…だと'], 9],
-  A:   [3, ['ぐぬぬぬ…！', 'こ、この私が…！', 'ば、馬鹿な…'], 14],
-  fold:[2, ['…フォールドだ。ぐぬぬ', 'お、おりる…！'], 10],
+  C:   [2, ['ぐぬぬ…', 'な、なぜコールできる…', '見抜かれた…だと'], 15],
+  A:   [3, ['ぐぬぬぬ…！', 'こ、この私が…！', 'ば、馬鹿な…'], 22],
+  fold:[2, ['…フォールドだ。ぐぬぬ', 'お、おりる…！'], 16],
 };
 let bossHp = 100;
 function bossFace(n){ const im = $('bossimg'); im.style.display = ''; im.src = ASSET + 'boss-' + n + '.jpg'; }
@@ -758,10 +761,10 @@ function tickTimer(){
   const el = performance.now()-t0, left = Math.max(0, 1 - el/LIMIT);
   $('tbar').style.transform = 'scaleX(' + left + ')';
   $('tspark').style.left = (left*100) + '%';
-  const hot = left < .4;
+  const hot = left < .3;
   $('fuse').classList.toggle('hot', hot);
-  const tn = $('tnum'); tn.textContent = Math.max(1, Math.ceil(left*3)); tn.classList.toggle('hot', hot);
-  $('vig').style.opacity = hot ? (.35 + .65*Math.abs(Math.sin(el/90))) * (1-left/.4) : 0;
+  const tn = $('tnum'); tn.textContent = Math.max(1, Math.ceil(left*LIMIT/1000)); tn.classList.toggle('hot', hot);
+  $('vig').style.opacity = hot ? (.35 + .65*Math.abs(Math.sin(el/90))) * (1-left/.3) : 0;
   if(hot && el - lastBeat > 260){ lastBeat = el; PS.beat(); }
   if(left <= 0){ answer('F', true); return; }
   raf = requestAnimationFrame(tickTimer);
@@ -770,7 +773,7 @@ function answer(a, timeout){
   if(locked) return; locked = true; cancelAnimationFrame(raf); $('vig').style.opacity = 0;
   const ms = timeout ? LIMIT : Math.min(LIMIT, performance.now()-t0);
   ans.push({a, ms, timeout:!!timeout});
-  { const hb = $('horyu').children[qi]; if(hb){ hb.className = 'hb chg ' + (timeout || ms >= 1500 ? 'w' : ms >= 1000 ? 'b' : ms >= 600 ? 'g' : 'r'); } }
+  { const hb = $('horyu').children[qi]; if(hb){ hb.className = 'hb chg ' + (timeout || ms >= 5000 ? 'w' : ms >= 3500 ? 'b' : ms >= 2000 ? 'g' : 'r'); } }
   const st = document.createElement('div');
   st.className = 'stamp' + (timeout ? ' jp' : '');
   st.textContent = timeout ? '時間切れ' : QS[qi].opts[a==='F'?0:a==='C'?1:2][0];
@@ -785,7 +788,7 @@ function answer(a, timeout){
   }else if(a==='C'){
     buzz(20); emit('chip', W/2, H*.7, 9, {speed:9, dir:-Math.PI/2, spread:1.2, g:.5, size:11, life:60, cols:['#2f7bff','#fff','#ffc93c']});
   }else{ buzz(12); }
-  if(!timeout && ms < 1000){
+  if(!timeout && ms < 2000){
     fast++; S.bonus();
     const bo = document.createElement('div'); bo.className = 'bonus'; bo.textContent = '即決 ' + (ms/1000).toFixed(2) + '秒'; $('app').appendChild(bo);
   }else fast = 0;
@@ -833,7 +836,7 @@ function judge(list){
   const p = [
     Math.round(F/n*100),
     (A+C) ? Math.round(A/(A+C)*100) : 0,
-    Math.round(Math.max(0, Math.min(1, 1 - avg/LIMIT))*100),
+    Math.round(Math.max(0, Math.min(1, 1 - avg/QUICK))*100),
     Math.round(Math.max(0, Math.min(1, (ok-1)/(n-1)))*100),
   ];
   const code = AXES.map((x,i)=> p[i] >= 50 ? x[0] : x[2]).join('');
