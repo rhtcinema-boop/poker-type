@@ -5,6 +5,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+// 仕上げ：色ずれ・放射のぼかし・周辺減光・粒状感・白飛ばし
+const FINAL = { uniforms: { tDiffuse: { value: null }, ca: { value: 0 }, blur: { value: 0 }, vig: { value: .9 }, flash: { value: 0 }, time: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float ca; uniform float blur; uniform float vig; uniform float flash; uniform float time; varying vec2 vUv;
+  float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void main(){ vec2 d = vUv - .5; float r = length(d); vec3 c = vec3(0.);
+    for (int i = 0; i < 6; i++){ float t = float(i) / 5.; vec2 u = vUv - d * blur * .16 * t; vec2 o = d * ca * (1. + r * 2.);
+      c += vec3(texture2D(tDiffuse, u + o).r, texture2D(tDiffuse, u).g, texture2D(tDiffuse, u - o).b); }
+    c /= 6.; c *= 1. - vig * smoothstep(.35, .95, r) * .75; c += (rnd(vUv * 900. + time) - .5) * .035; c = mix(c, vec3(1.), flash);
+    gl_FragColor = vec4(c, 1.); }` };
 
 const TIER = [0xffffff, 0x3aa0ff, 0x31d67b, 0xff3b5c, 0xffc21a, 0xffffff];
 const E = {
@@ -12,7 +24,7 @@ const E = {
   io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
   back: t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
 };
-const PW = 1.5, PH = 2.31, TOP = 0.13;       // パックの幅・高さ・破る部分の割合
+const PW = 1.86, PH = 2.86, TOP = 0.13;       // パックの幅・高さ・破る部分の割合
 const CW = 1.32, CH = CW * 1056 / 756;       // カード
 
 function dotTexture(){
@@ -71,7 +83,7 @@ void main(){ vec2 p = vUv - .5; float r = length(p) * 2.; float a = atan(p.y, p.
   vec3 o = vec3(.03, .012, .1) * (1.3 - r * .6) * base + c * gain * ((rays + rays2) * power * .32 + glow * (.05 + power * .22));
   gl_FragColor = vec4(o, 1.); }`;
 const PIL_F = `uniform vec3 col; uniform float amt; varying vec2 vUv;
-void main(){ float x = 1. - abs(vUv.x - .5) * 2.; float a = pow(x, 2.2) * pow(1. - vUv.y, .7) * amt; gl_FragColor = vec4(col * a * .9 + vec3(a * a * .5), 1.); }`;
+void main(){ float x = 1. - abs(vUv.x - .5) * 2.; float a = pow(x, 2.2) * pow(1. - vUv.y, .7) * amt; gl_FragColor = vec4(col * a * .75 + vec3(a * a * a * .35), 1.); }`;
 
 async function start(host, opt){
   opt = opt || {};
@@ -83,7 +95,8 @@ async function start(host, opt){
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05021a);
   const camera = new THREE.PerspectiveCamera(38, W / H, .1, 100); const camBase = new THREE.Vector3(0, 0, W / H < .6 ? 6.6 : 5.6); camera.position.copy(camBase);
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.6, 0.86); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.34, 0.55, 0.9); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const fin = new ShaderPass(FINAL); composer.addPass(fin); const FX = fin.uniforms;
   const dot = dotTexture(), U = { time: { value: 0 } };
   const ADD = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
 
@@ -155,6 +168,8 @@ async function start(host, opt){
   const pilM = new THREE.ShaderMaterial({ uniforms: { col: { value: new THREE.Color(0xffffff) }, amt: { value: 0 } }, vertexShader: BG_V, fragmentShader: PIL_F, ...ADD, side: THREE.DoubleSide });
   const pillar = new THREE.Group(); [0, 1].forEach(i => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 9), pilM); m.position.y = 4.5; m.rotation.y = i * 1.2; pillar.add(m); }); pillar.position.y = cutY; pillar.scale.y = 0.001; scene.add(pillar);
 
+  // 最高レアの光輪
+  const halos = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 128), new THREE.MeshBasicMaterial({ color: [0xffd75e, 0xff9ad5, 0x8fd0ff][i], ...ADD, opacity: 0, side: THREE.DoubleSide })); m.visible = false; scene.add(m); return m; });
   // カード
   const card = new THREE.Group(); card.visible = false; scene.add(card);
   const ctex = new THREE.CanvasTexture(opt.card); ctex.colorSpace = THREE.SRGBColorSpace; ctex.anisotropy = 4;
@@ -169,11 +184,30 @@ async function start(host, opt){
 
   // 動きの管理
   const tweens = []; let shakeAmt = 0, alive = true, last = performance.now(), tierNow = 0, floatOn = false, col = new THREE.Color(0xffffff);
+  let timeScale = 1, stopUntil = 0, fovKick = 0, emberOn = false;
+  const cam = { x: 0, y: 0, z: 0, ly: 0, roll: 0 };            // カメラのずらし量（基準からの差）と注視点の高さ
+  const hit = (ms, sc) => { if (skip()) return; timeScale = sc == null ? .04 : sc; stopUntil = performance.now() + ms; };   // ヒットストップ
+  const punch = a => { fovKick = Math.max(fovKick, a); };        // 一瞬の寄り
+  const aber = a => { FX.ca.value = Math.max(FX.ca.value, a); }; // 色ずれ
+  const zoomBlur = a => { FX.blur.value = Math.max(FX.blur.value, a); };
+  const whiteout = a => { FX.flash.value = Math.max(FX.flash.value, a); };
+  // 横に伸びる光の筋
+  const streaks = [0, 1, 2].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffffff, ...ADD, opacity: 0 })); scene.add(sp); return sp; }); let sti = 0;
+  function streak(x, y, z, color, size){ const sp = streaks[sti]; sti = (sti + 1) % streaks.length; sp.position.set(x, y, z); sp.material.color.set(color); sp.material.opacity = 1;
+    tw(.55, k => { sp.scale.set((size || 9) * (.3 + E.out(k)), .16 * (1 - k * .6), 1); sp.material.opacity = 1 - E.in(k); }); }
+  // 稲妻
+  const bolts = [0, 1, 2].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 3), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, ...ADD, opacity: 0 })); l.frustumCulled = false; scene.add(l); return l; });
+  function lightning(color, tx, ty, tz, times){ let n = 0; const iv = setInterval(() => { if (!alive || n++ >= (times || 5)){ clearInterval(iv); bolts.forEach(b => b.material.opacity = 0); return; }
+    bolts.forEach((b, bi2) => { const a = b.geometry.attributes.position, sx = (Math.random() - .5) * 5, sy = 5; for (let i = 0; i < 14; i++){ const k = i / 13, j = (i === 0 || i === 13) ? 0 : .45; a.setXYZ(i, sx + (tx - sx) * k + (Math.random() - .5) * j * 2, sy + (ty - sy) * k + (Math.random() - .5) * j, tz + (Math.random() - .5) * j); }
+      a.needsUpdate = true; b.material.color.set(color).lerp(new THREE.Color(0xffffff), .6); b.material.opacity = Math.random() < .75 ? 1 : 0; }); whiteout(.12); }, 55); }
   function tw(dur, fn, done){ return new Promise(ok => { if (skip()){ fn(1); ok(); return; } tweens.push({ t: 0, dur, fn, ok }); }); }
   const wait = s => tw(s, () => {});
   function loop(now){
     if (!alive) return; requestAnimationFrame(loop);
-    const dt = Math.min(.05, (now - last) / 1000); last = now; U.time.value += dt;
+    const rdt = Math.min(.05, (now - last) / 1000); last = now; if (now > stopUntil) timeScale += (1 - timeScale) * Math.min(1, rdt * 14);
+    const dt = rdt * timeScale; U.time.value += dt; FX.time.value += rdt;
+    FX.ca.value *= Math.pow(.004, rdt); FX.blur.value *= Math.pow(.003, rdt); FX.flash.value *= Math.pow(.00002, rdt); fovKick *= Math.pow(.002, rdt);
+    if (emberOn && Math.random() < .7) emit(2, (Math.random() - .5) * 6, -2.6, -1 - Math.random() * 3, .5, 0xffd27a, { g: -.7, life: 2.6 });
     for (let i = tweens.length - 1; i >= 0; i--){ const w = tweens[i]; w.t += skip() ? 99 : dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1){ tweens.splice(i, 1); w.ok(); } }
     const T = U.time.value;
     if (floatOn){ pack.position.y = Math.sin(T * 2.1) * .05; pack.rotation.y = Math.sin(T * 1.1) * .2; pack.rotation.x = Math.sin(T * .8) * .05; }
@@ -184,7 +218,8 @@ async function start(host, opt){
     bGeo.attributes.position.needsUpdate = true; bGeo.attributes.color.needsUpdate = true;
     if (tierNow === 5){ col.setHSL((T * .35) % 1, 1, .6); setColor(col, true); }
     shakeAmt *= Math.pow(.02, dt);
-    camera.position.set(camBase.x + (Math.random() - .5) * shakeAmt, camBase.y + (Math.random() - .5) * shakeAmt, camBase.z);
+    camera.position.set(camBase.x + cam.x + (Math.random() - .5) * shakeAmt, camBase.y + cam.y + (Math.random() - .5) * shakeAmt, camBase.z + cam.z);
+    camera.lookAt(0, cam.ly, 0); camera.rotation.z += cam.roll; const fv = 38 - fovKick; if (Math.abs(camera.fov - fv) > .01){ camera.fov = fv; camera.updateProjectionMatrix(); }
     composer.render();
   }
   function setColor(c, soft){ auraM.color.copy(c); rings.forEach(r => r.material.color.copy(c)); oMat.color.copy(c); mB.uniforms.glow.value.copy(c); mT.uniforms.glow.value.copy(c); cutM.color.copy(c).lerp(new THREE.Color(0xffffff), .6); if (!soft) bgM.uniforms.col.value.copy(c); pilM.uniforms.col.value.copy(c); }
@@ -201,6 +236,9 @@ async function start(host, opt){
       emit(120 + t * 80, 0, 0, -1.2, 3.5 + t, t === 5 ? 'rb' : TIER[t], { w: .2, life: .9 + t * .1, g: .6 });
       for (let k = 0; k < 6 + t * 3; k++) emit(8, 0, (Math.random() - .5) * 5, -1.2, 2.5 + t * .6, t === 5 ? 'rb' : TIER[t], { life: .8, g: 0 });
       api.shake(.1 + t * .08); bloom.strength = .9 + t * .14;
+      punch(1.5 + t * 1.1); aber(.004 + t * .004); zoomBlur(.12 + t * .08); streak(0, (Math.random() - .5) * 2, -1.4, t === 5 ? 0xffffff : TIER[t], 7 + t * 2);
+      if (t >= 4) lightning(TIER[t], 0, 0, -1.4, 4 + t);
+      tw(.5, k => { cam.z = -.12 * t * E.out(k); });
       await tw(.45, k => {
         const b = Math.sin(k * Math.PI);
         seam.material.opacity = Math.min(.9, .3 + t * .12); seam.scale.x = 1 + t * .7 + b * 1.6;
@@ -213,8 +251,10 @@ async function start(host, opt){
     // 扉が左右に開き、中の光があふれる
     async doorOpen(){
       const c = tierNow === 5 ? 'rb' : TIER[tierNow];
+      hit(130, .03); whiteout(.55); aber(.03); zoomBlur(.75); punch(5); streak(0, 0, -1.3, 0xffffff, 16); streak(0, .6, -1.3, tierNow === 5 ? 0xffffff : TIER[tierNow], 12);
       api.shake(.5); bloom.strength = 1.2; shock(0xffffff, true);
       emit(600, 0, 0, -1.2, 7, c, { w: .3, life: 1.3, g: .8 });
+      const z0 = cam.z; tw(1.5, k => { cam.z = z0 + (-1.25 - z0) * E.io(Math.min(1, k * 1.25)) + .75 * E.io(Math.max(0, (k - .6) / .4)); cam.ly = Math.sin(k * Math.PI) * .25; zoomBlur(.35 * (1 - k)); }).then(() => { emberOn = true; });
       const sh = setInterval(() => { if (alive) api.shake(.14); }, 60);
       await tw(1.05, k => {
         const e = E.io(k), x = doorW / 4 + e * doorW * .52;
@@ -229,7 +269,7 @@ async function start(host, opt){
     async packIn(){
       pack.visible = true; pack.position.set(0, 6, 0); pack.rotation.set(0, Math.PI * 3, .7); pack.scale.setScalar(1);
       await tw(.6, t => { const k = E.back(t); pack.position.y = 6 * (1 - k); pack.rotation.y = Math.PI * 3 * (1 - E.out(t)); pack.rotation.z = .7 * (1 - E.out(t)); });
-      floatOn = true; shock(0xffffff); emit(160, 0, -.9, .3, 4.5, 0xcfd6ff, { life: .8 }); api.shake(.22);
+      floatOn = true; shock(0xffffff); emit(160, 0, -.9, .3, 4.5, 0xcfd6ff, { life: .8 }); api.shake(.22); hit(70, .1); punch(3); aber(.012); streak(0, -.2, .4, 0xffffff, 9);
       tw(.5, t => { auraM.opacity = .16 * t; oMat.opacity = .5 * t; });
     },
     // 色の格上げ（1青→2緑→3赤→4金→5虹）
@@ -239,7 +279,7 @@ async function start(host, opt){
       const p0 = bgM.uniforms.power.value, p1 = .2 + t * .13;
       shock(t === 5 ? 0xffffff : TIER[t], t >= 4); if (t >= 3) setTimeout(() => alive && shock(TIER[t], false), 130);
       emit(140 + t * 90, 0, 0, .3, 4 + t * 1.3, t === 5 ? 'rb' : TIER[t], { life: .9 + t * .1, g: 1.2 });
-      api.shake(.1 + t * .07); bloom.strength = .9 + t * .12;
+      api.shake(.1 + t * .07); bloom.strength = .9 + t * .12; punch(1.5 + t); aber(.004 + t * .003); streak(0, 0, .4, t === 5 ? 0xffffff : TIER[t], 6 + t * 2); if (t >= 4) lightning(TIER[t], 0, .8, .2, 3 + t);
       await tw(.42, k => {
         const b = Math.sin(k * Math.PI); pack.scale.setScalar(1 + b * (.14 + t * .03)); pack.rotation.z = Math.sin(k * Math.PI * 3) * .12 * (1 - k);
         bgM.uniforms.power.value = p0 + (p1 - p0) * E.out(k); auraM.opacity = .16 + t * .06 + b * .14; oMat.opacity = .5 + t * .1;
@@ -255,31 +295,45 @@ async function start(host, opt){
     async open(){
       floatOn = false; cut.visible = false; const c = tierNow === 5 ? 'rb' : TIER[tierNow];
       emit(700, 0, cutY, .2, 7, c, { up: true, w: PW, life: 1.3, g: 3.2 }); emit(260, 0, cutY, .3, 5, 0xffffff, { life: .7 });
-      shock(0xffffff, true); api.shake(.4); bloom.strength = 1.5; orbitPull = 1.6;
+      shock(0xffffff, true); api.shake(.4); bloom.strength = 1.5; orbitPull = 1.6; hit(100, .04); whiteout(.4); aber(.025); zoomBlur(.55); punch(4.5); streak(0, cutY, .4, 0xffffff, 14);
+      const z1 = cam.z; tw(.9, k => { cam.z = z1 + .55 * Math.sin(k * Math.PI) ; cam.ly = .35 * E.out(k); });
       tw(.7, k => { top.position.x = -1.5 * E.out(k); top.position.y = (PH / 2 - PH * TOP / 2) + 3.2 * E.out(k); top.rotation.z = -1.6 * k; top.rotation.x = 2.2 * k; mT.uniforms.alpha.value = 1 - E.in(k); });
       await tw(.5, k => { pillar.scale.y = E.out(k); pilM.uniforms.amt.value = .8 * E.out(k); bgM.uniforms.power.value = Math.min(1.0, bgM.uniforms.power.value + .01); pack.rotation.y *= .9; pack.rotation.x *= .9; pack.position.y *= .9; bloom.strength = 1.5 - k * .7; });
     },
     // カードが光の中をせり上がり、パックは落ちていく
     async rise(){
+      // 静けさ：光を落として、粒を止める
+      const iv0 = inside ? inside.material.color.r : 0, pw0 = bgM.uniforms.power.value;
+      await tw(.45, k => { if (inside) inside.material.color.setScalar(iv0 * (1 - .72 * k)); bgM.uniforms.power.value = pw0 * (1 - .8 * k); auraM.opacity *= .9; oMat.opacity = .5 * (1 - k); rings.forEach(r => r.material.opacity *= .88); bloom.strength = .5 - .2 * k; FX.vig.value = .9 + .5 * k; });
       card.visible = true; card.rotation.set(0, Math.PI, 0); card.position.set(0, -.25, -.03); card.scale.setScalar(.92); cglowM.color.copy(col); 
       const c = tierNow === 5 ? 'rb' : TIER[tierNow];
       const tr = setInterval(() => { if (alive) emit(26, card.position.x, card.position.y - CH * .4, .1, 2.6, c, { w: CW, life: .7, g: -1.5 }); }, 40);
       tw(.75, k => { pack.position.y = -7 * E.in(k); pack.rotation.z = .6 * k; mB.uniforms.alpha.value = 1 - E.in(k); });
-      await tw(.7, k => { card.position.y = -.25 + 1.75 * E.out(k); cglowM.opacity = .22 * k; });
-      await tw(.45, k => { card.position.y = 1.5 - 1.45 * E.io(k); card.position.z = -.03 + 1.2 * E.io(k); card.scale.setScalar(.92 + .2 * E.io(k)); pillar.scale.x = pillar.scale.z = 1 - k * .7; pilM.uniforms.amt.value = .8 * (1 - k * .6); });
+      await tw(.7, k => { card.position.y = -.25 + 1.75 * E.out(k); cglowM.opacity = .22 * k; cam.ly = .35 + .55 * E.out(k); cam.y = .25 * E.out(k); });
+      await tw(.45, k => { cam.ly = .9 * (1 - E.io(k)); cam.y = .25 * (1 - E.io(k)); card.position.y = 1.5 - 1.45 * E.io(k); card.position.z = -.03 + 1.2 * E.io(k); card.scale.setScalar(.92 + .2 * E.io(k)); pillar.scale.x = pillar.scale.z = 1 - k * .7; pilM.uniforms.amt.value = .8 * (1 - k * .6); });
       clearInterval(tr);
     },
     // 高速で回って、表で止まる
     async reveal(){
       const c = tierNow === 5 ? 'rb' : TIER[tierNow], turns = opt.rar === 'N' ? 2 : 5, dur = opt.rar === 'N' ? .8 : 1.5;
+      if (opt.rar === 'UR'){
+        // 最高レアだけ：空間が闇に落ち、カメラが一度引いてから急接近、背後に光輪が広がる
+        const zz = cam.z; await tw(.55, k => { cam.z = zz + 1.5 * E.out(k); if (inside) inside.material.color.setScalar(inside.material.color.r * .9); FX.vig.value = 1.4 + .4 * k; });
+        halos.forEach((h, i) => { h.visible = true; h.position.copy(card.position); h.position.z -= .3 + i * .15; tw(1.2 + i * .55, k => { h.scale.setScalar(.2 + E.out(k) * (2.0 + i * 1.5)); h.material.opacity = .6 * (1 - E.in(k)); h.rotation.z += .02 * (i % 2 ? 1 : -1); }); });
+        bgM.uniforms.rb.value = 1; lightning(0xffe9a8, 0, 0, 1, 10);
+      }
       const tr = setInterval(() => { if (alive) emit(14, card.position.x + (Math.random() - .5) * 1.6, card.position.y + (Math.random() - .5) * 2, card.position.z, 2.5, c, { life: .6, g: 0 }); }, 34);
+      const z2 = cam.z; tw(dur, k => { cam.z = z2 + (-.75 - z2) * E.io(k); cam.x = Math.sin(k * Math.PI * 2) * .35 * (1 - k); cam.roll = Math.sin(k * Math.PI) * .05; });
       await tw(dur, k => { card.rotation.y = Math.PI + (Math.PI * 2 * turns + Math.PI) * E.out(k); card.scale.setScalar(1.12 + Math.sin(k * Math.PI) * .12); bloom.strength = .7 + Math.sin(k * Math.PI) * .7; cglowM.opacity = .22 + k * .12; });
-      clearInterval(tr); card.rotation.y = 0;
+      clearInterval(tr); card.rotation.y = 0; cam.x = 0; cam.roll = 0;
+      hit(opt.rar === 'N' ? 90 : 170, .03); whiteout(opt.rar === 'N' ? .25 : .6); aber(opt.rar === 'N' ? .012 : .04); zoomBlur(opt.rar === 'N' ? .3 : .8); punch(opt.rar === 'N' ? 3 : 7);
+      streak(card.position.x, card.position.y, card.position.z + .1, 0xffffff, 18); streak(card.position.x, card.position.y + .5, card.position.z + .1, c === 'rb' ? 0xffffff : c, 12); if (opt.rar === 'UR') lightning(0xffffff, 0, 0, 1, 8);
+      holoM.uniforms.amt.value = holoAmt * 3; tw(.8, k => { holoM.uniforms.amt.value = holoAmt * (3 - 2 * E.out(k)); });
       shock(0xffffff, true); emit(opt.rar === 'N' ? 200 : 900, card.position.x, card.position.y, card.position.z, 8, c, { life: 1.4, g: 1.6 }); api.shake(opt.rar === 'N' ? .15 : .45); bloom.strength = 1.6;
       tw(.6, k => { bloom.strength = 1.6 - 1.1 * E.out(k); pilM.uniforms.amt.value *= .9; });
       const pw0 = bgM.uniforms.power.value, a0 = auraM.opacity, g0 = cglowM.opacity;
       await tw(.6, k => { card.rotation.y = Math.sin(k * Math.PI * 2) * .18 * (1 - k); card.rotation.x = Math.sin(k * Math.PI) * -.08;
-        bgM.uniforms.power.value = pw0 + (.32 - pw0) * k; auraM.opacity = a0 * (1 - k); cglowM.opacity = g0 + (.14 - g0) * k; rings.forEach(r => r.material.opacity *= .92); oMat.opacity = .5 * (1 - k * .6); pilM.uniforms.amt.value *= .85; });
+        bgM.uniforms.power.value = pw0 + ((opt.rar === 'UR' ? .55 : .3) - pw0) * k; auraM.opacity = a0 * (1 - k); cglowM.opacity = g0 + (.14 - g0) * k; FX.vig.value = 1.4 - .5 * k; if (inside) inside.material.color.setScalar(Math.max(inside.material.color.r, .3 * k)); shakeAmt = 0; rings.forEach(r => r.material.opacity *= .92); oMat.opacity = .5 * (1 - k * .6); pilM.uniforms.amt.value *= .85; });
     },
     wait,
     stop(){ alive = false; try { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); } catch(e){} host.innerHTML = ''; },
