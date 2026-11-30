@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>3秒ポーカー診断</title>
+<title>10秒ポーカー診断</title>
 <meta name="theme-color" content="#ffd45e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,7 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 .tlogo{position:absolute;left:0;right:0;top:calc(46px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;transform:rotate(-5deg);z-index:2;animation:tpulse 1s ease-in-out infinite}
 @keyframes tpulse{50%{transform:rotate(-5deg) scale(1.04)}}
 .tlogo .slab{opacity:1}
-.tlogo .slab.l{font-size:min(43vw,200px);animation:gl .35s cubic-bezier(.3,1.5,.5,1) both}
+.tlogo .slab.l{font-size:min(37vw,172px);animation:gl .35s cubic-bezier(.3,1.5,.5,1) both}
 .tlogo .slab.r{font-size:min(15.6vw,74px);margin-top:-1.5vw;animation:gr .35s .18s cubic-bezier(.3,1.5,.5,1) both}
 .tlogo .slab.r::before{-webkit-text-stroke:8px #1a0003;text-shadow:0.5px 1px 0 #7a0010,1.0px 2px 0 #7a0010,1.5px 3px 0 #7a0010,2.0px 4px 0 #7a0010,2.5px 5px 0 #7a0010,3.0px 6px 0 #7a0010,3.5px 7px 0 #3a0006,4.0px 8px 0 #3a0006,4.5px 9px 0 #3a0006,5.0px 10px 0 #3a0006}
 .tlogo .slab.r span{-webkit-text-stroke:2px #fff}
@@ -390,7 +390,7 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 
   <section class="scr on" id="sStart">
     <div class="trays"></div>
-    <div class="tlogo"><div class="slab l" data-t="3秒"><span>3秒</span></div><div class="slab r" data-t="ポーカー診断"><span>ポーカー診断</span></div></div>
+    <div class="tlogo"><div class="slab l" data-t="10秒"><span>10秒</span></div><div class="slab r" data-t="ポーカー診断"><span>ポーカー診断</span></div></div>
     <div class="tled"></div>
     <div class="startbox">
       <div class="lead">大社長を倒して、カードを引け</div>
@@ -487,7 +487,7 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 <script>
 // ===== 差し替える所（casa の告知）=====
 const CASA = { img:'', link:'', title:'casa のお知らせ（見本）', text:'ここに告知のポップが入ります' };
-const HASHTAG = '3秒ポーカー診断';
+const HASHTAG = '10秒ポーカー診断';
 const ASSET = '../assets/';
 const LIMIT = 10000;   // 1問の考える時間（ミリ秒）
 const QUICK = 7000;    // 平均がこの半分（3.5秒）より速ければ「即決」
@@ -549,7 +549,7 @@ const CARD = {
 function cardData(){
   const t = TYPES[res.code], c = CARD[res.code];
   const stats = AXES.map((x,i)=>{ const p = res.p[i], left = p >= 50; return [left ? x[1] : x[3], left ? p : 100-p]; });
-  return { rar:res.rar || 'R', code:res.code, name:t[0], tag:stats[0][0]+' × '+stats[1][0], col:COLORS[res.code.slice(0,2)], ability:[c[1], t[2]], move:[c[2], c[3]], stats, flavor:t[1], no:c[0], total:16, art:cardImg, game:'3秒ポーカー診断' };
+  return { rar:res.rar || 'R', code:res.code, name:t[0], tag:stats[0][0]+' × '+stats[1][0], col:COLORS[res.code.slice(0,2)], ability:[c[1], t[2]], move:[c[2], c[3]], stats, flavor:t[1], no:c[0], total:16, art:cardImg, game:'10秒ポーカー診断' };
 }
 const AXES = [['T','タイト','L','ルース'],['A','攻め','P','受け'],['Q','即決','S','熟考'],['G','理論','F','勘']];
 
@@ -952,7 +952,7 @@ async function drawImage(){
   if(bg){ const s = Math.max(W/bg.width, H/bg.height); x.drawImage(bg, (W-bg.width*s)/2, (H-bg.height*s)/2, bg.width*s, bg.height*s); }
   else { const g = x.createRadialGradient(W/2,H*.45,0,W/2,H*.45,H*.8); [['#fffbe0',0],['#ffe27a',.25],['#ff9ad5',.5],['#8f7bff',.75],['#3ec9ff',1]].forEach(a=>g.addColorStop(a[1],a[0])); x.fillStyle = g; x.fillRect(0,0,W,H); }
   const stroke = (txt, px, y, size, fill, lw)=>{ x.font = '400 '+size+'px '+DF; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = '#16122b'; x.strokeText(txt, px, y); x.fillStyle = fill; x.fillText(txt, px, y); };
-  stroke('3秒ポーカー診断', W/2, 108, 68, '#fff', 14);
+  stroke('10秒ポーカー診断', W/2, 108, 68, '#fff', 14);
   const ch = 1040, cw = ch*PCard.W/PCard.H, cx = (W-cw)/2, cy = 150;
   x.save(); x.shadowColor = 'rgba(40,10,90,.55)'; x.shadowBlur = 50; x.shadowOffsetY = 20;
   x.drawImage(PCard.baked(cardCv || PCard.draw(document.createElement('canvas'), cardData())), cx, cy, cw, ch); x.restore();
