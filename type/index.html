@@ -91,6 +91,27 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 #bStart::after{content:"";position:absolute;top:0;bottom:0;width:36%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);animation:shine 1.6s ease-in-out infinite}
 @keyframes shine{0%{left:-50%}55%,100%{left:130%}}
 
+/* タイトルの売り2つ：性格診断・カード */
+#sStart .startbox{padding-top:60px;gap:9px;background:linear-gradient(transparent,rgba(10,6,30,.82) 34%)}
+.tsell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;width:min(360px,100%)}
+.ts{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;padding:12px 4px 9px;border-radius:16px;border:2px solid #ffc93c;background:linear-gradient(rgba(34,22,78,.94),rgba(14,9,40,.96));box-shadow:0 5px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.ts em{position:absolute;left:-6px;top:-10px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:900 15px var(--disp);font-style:normal;color:var(--ink);background:#ffc93c;border:2px solid var(--ink)}
+.ts strong{font:900 clamp(14px,4.3vw,17px)/1.2 var(--disp);color:#ffd84a;margin-top:6px;white-space:nowrap}
+.ts span{font:900 clamp(9.5px,2.8vw,11px)/1.3 var(--body);color:#e9e6f7;margin-top:2px;white-space:nowrap}
+.ts u{text-decoration:none;font:900 clamp(10px,3vw,12px)/1.2 var(--body);color:#fff;margin-top:5px;white-space:nowrap;height:1.2em}
+.tcode{display:flex;justify-content:center;width:100%;min-width:0;flex:none;gap:3px;height:clamp(50px,15vw,60px);align-items:center}
+.tcode b{width:clamp(27px,8.2vw,33px);height:clamp(38px,11.4vw,46px);display:grid;place-items:center;border-radius:7px;font:900 clamp(22px,6.8vw,28px)/1 var(--disp);color:#fff;border:2px solid var(--ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 var(--ink);background:var(--tc,#ff3b5c)}
+.tcode.tfl b{animation:tflip .32s ease-out both}.tcode.tfl b:nth-child(2){animation-delay:.05s}.tcode.tfl b:nth-child(3){animation-delay:.1s}.tcode.tfl b:nth-child(4){animation-delay:.15s}
+@keyframes tflip{from{transform:rotateX(90deg) scale(.8)}}
+.tfan{position:relative;width:100%;height:calc(clamp(50px,15vw,60px) + 5px + 1.2 * clamp(10px,3vw,12px))}
+.tfan canvas{position:absolute;left:50%;bottom:4px;height:112%;width:auto;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.6);transform-origin:50% 120%}
+.tfan canvas:nth-child(1){transform:translateX(-50%) rotate(-19deg)}
+.tfan canvas:nth-child(2){transform:translateX(-50%) rotate(19deg)}
+.tfan canvas:nth-child(3){transform:translateX(-50%) scale(1.1);box-shadow:0 0 14px 3px rgba(255,214,90,.9),0 3px 8px rgba(0,0,0,.6);animation:tfanp 1.6s ease-in-out infinite}
+@keyframes tfanp{50%{transform:translateX(-50%) translateY(-4px) scale(1.14)}}
+#sStart .startbox .lead{background:none;padding:0;color:#fff;font-size:12.5px;text-shadow:0 1px 3px #000}
+@media (max-height:620px){ #sStart .startbox{gap:6px;padding-bottom:calc(14px + env(safe-area-inset-bottom))} .ts{padding:9px 4px 6px} .ts span{display:none} #bStart{padding:13px 10px 15px !important;font-size:26px !important} .tlogo{left:9%;right:9%;top:calc(20px + env(safe-area-inset-top))} }
+
 /* 問題（背景の光は外周だけ。中央は白く静かに） */
 #sQ{gap:8px}
 #sQ{background:center/cover no-repeat url(../assets/bg-table.jpg)}
@@ -420,7 +441,11 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
     <div class="tlogo"><img src="../assets/logo.webp" alt="10秒ポーカー診断"></div>
     <div class="tled"></div>
     <div class="startbox">
-      <div class="lead">大社長を倒して、カードを引け</div>
+      <div class="tsell">
+        <div class="ts"><em>1</em><div class="tcode" id="tcode"><b>T</b><b>A</b><b>Q</b><b>G</b></div><u id="tname">&nbsp;</u><strong>ポーカー性格診断</strong><span>あなたは全16タイプのどれ？</span></div>
+        <div class="ts"><em>2</em><div class="tfan" id="tfan"></div><strong>カードが当たる</strong><span>診断結果があなたのカードに</span></div>
+      </div>
+      <div class="lead">大社長と6番勝負 ・ 約1分</div>
       <button class="gbtn gold" id="bStart">勝負する</button>
     </div>
   </section>
@@ -1017,6 +1042,23 @@ function postX(){
 fxSize();
 let seenHelp = false; try{ seenHelp = localStorage.getItem('pt_help') === '1'; }catch(e){}
 let helpThenStart = false;
+
+// タイトル：性格診断の見本（4文字が切り替わる）とカード3枚
+(function(){
+  const codes = Object.keys(TYPES); let i = 0;
+  function tick(){ const c = codes[i++ % codes.length], el = $('tcode'); [...el.children].forEach((b,k)=>b.textContent = c[k]); el.style.setProperty('--tc', COLORS[c.slice(0,2)]); $('tname').textContent = TYPES[c][0]; el.classList.remove('tfl'); void el.offsetWidth; el.classList.add('tfl'); }
+  tick(); setInterval(()=>{ if($('sStart').classList.contains('on')) tick(); }, 1500);
+  const pick = [['N','TPSG','art'],['R','LAQF','art-r'],['UR','TAQG','art-ur']];
+  Promise.all(pick.map(p=>loadImg(ASSET + p[2] + '/' + p[1] + '.jpg'))).then(async arts=>{
+    try{ await document.fonts.ready; }catch(e){}
+    pick.forEach((p,n)=>{ const code = p[1], t = TYPES[code], c = CARD[code];
+      const pr = [code[0]==='T'?70:30, code[1]==='A'?75:25, code[2]==='Q'?80:20, code[3]==='G'?78:33];
+      const stats = AXES.map((x,k)=>{ const left = pr[k] >= 50; return [left ? x[1] : x[3], left ? pr[k] : 100-pr[k]]; });
+      const cv = document.createElement('canvas');
+      PCard.draw(cv, { rar:p[0], code, name:t[0], tag:stats[0][0]+' × '+stats[1][0], col:COLORS[code.slice(0,2)], ability:[c[1], t[2]], move:[c[2], c[3]], stats, flavor:t[1], no:c[0], total:16, art:arts[n], game:'10秒ポーカー診断' });
+      $('tfan').appendChild(cv); });
+  });
+})();
 $('bStart').onclick = ()=>{ PS.unlock(); if(seenHelp){ start(); } else { helpThenStart = true; $('bClose').textContent = 'はじめる'; $('help').classList.add('on'); } };
 $('bRetry').onclick = start;
 { let dx = 0, dy = 0; const rw = $('rwrap'); rw.addEventListener('pointerdown', e=>{ dx = e.clientX; dy = e.clientY; }); rw.addEventListener('pointerup', e=>{ if(Math.abs(e.clientX-dx) + Math.abs(e.clientY-dy) < 10){ rw.classList.toggle('zoom'); if(rw.classList.contains('zoom')) $('sRes').scrollTop = 0; } }); }
