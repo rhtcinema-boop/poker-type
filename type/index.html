@@ -853,7 +853,7 @@ async function spin(){
   const ftx = TYPES[res.code].join('') + CARD[res.code].join('') + res.code + 'TYPE特性ルースタイト攻め受け即決熟考理論勘×0123456789/★NRU秒ポーカー診断「」';
   const fontsOk = Promise.all(['900','700'].map(w=>document.fonts.load(w + ' 20px "M PLUS Rounded 1c"', ftx)).concat([document.fonts.load('900 20px "Noto Sans JP"', ftx)])).catch(()=>{});
   const sp = $('sSpin'), lab = sp.querySelector('.spinlab'); sp.dataset.lv = 0; lab.textContent = '診断中';
-  show('sSpin'); $('app').classList.add('fx');
+  $('app').classList.add('fx');
   const onSkip = e=>{ if(e.target.closest('#bPush,.tb,#pack,#tearpad')) return; skip = true; };
   $('app').addEventListener('pointerdown', onSkip);
   const reels = [...document.querySelectorAll('.reel')], W = fx.width/DPR, H = fx.height/DPR;
@@ -870,44 +870,12 @@ async function spin(){
     R:  { ren: 2, gun: Math.random() < .5, freeze:false, cut: Math.random() < .5 ? ['激アツ', 3] : ['激アツ', 4], push:true, zen:false, top: Math.random() < .5 ? 3 : 4 },
     UR: { ren: 3, gun:true, freeze:true, cut: ['激アツ', 5], push:true, zen:true, top: 5 },
   }[rar];
-  spinAll(); await wait(1100);
-  // 擬似連：3つ止まって4つ目がはずれ → 「継続」でもう一度回る
-  for(let k=1; k<=P.ren; k++){
-    for(let i=0;i<3;i++){ stop(i, res.code[i]); await wait(260); }
-    await wait(350); stop(3, other(3), 'miss'); await wait(420);
-    lab.textContent = '継続 ×' + (k+1); sp.dataset.lv = Math.min(k, 2); PS.keizoku(k); flashBurst(k+1); shake(); buzz([30,30,60]);
-    await wait(520); spinAll(); await wait(700);
-  }
-  // リーチ
-  for(let i=0;i<3;i++){ stop(i, res.code[i]); await wait(300); }
-  lab.textContent = 'リーチ'; PS.reach(); buzz([40,40,40,40,40]);
-  await wait(rar === 'N' ? 900 : 1150);
-  if(P.gun){ PS.gun(); for(let k=0;k<5;k++) setTimeout(()=>{ if(!skip) emit('chip', -20, H*(.15+Math.random()*.7), 16, {dir:0, spread:.35, speed:26, g:.02, size:13, life:50}); }, k*110); await wait(950); }
-  // 無音の溜め（真っ暗・無音）→ 一発
-  if(P.freeze){ clearInterval(iv); $('dark').classList.add('on'); await wait(900); $('dark').classList.remove('on'); }
-  cardImg = await pending; await fontsOk;
-  if(P.zen && !skip){
-    // 全回転：4つそろったまま回る → 一斉に止まる
-    lab.textContent = '全回転'; sp.dataset.lv = 3;
-    reels.forEach((s,i)=>{ s.className = 'reel zen'; s.textContent = res.code[i]; }); done = [true,true,true,true]; PS.zenkaiten(1.1);
-    await wait(1150);
-    reels.forEach(s=>{ s.className = 'reel lock'; }); PS.stop(3); flashBurst(4); shake(); rbFlash(); buzz([60,40,120]);
-    reels.forEach(s=>{ const c = center(s); emit('star', c[0], c[1], 8, {speed:10, g:.15, size:11, life:50, cols:['#ffe94a','#fff','#ff4fa3']}); });
-  } else {
-    stop(3, res.code[3]); flash(.6, 250);
-  }
+  // 4文字が回る場面と、巨大な立体文字（4文字・名前）は無し（オーナー指示 2026-11-30）。倒したらそのまま扉へ
   clearInterval(iv);
-  await wait(700);
-  // 判定：4文字 → 名前 を、立体文字で1つずつ叩きつける
-  const bg = $('bang'), row = $('bangrow'), nm = $('bangnm'), rrE = $('bangrr'), kc = rar === 'UR' ? ' c5' : rar === 'R' ? '' : ' c1';
-  if(!skip){
-    row.innerHTML = [...res.code].map(c=>'<span class="t3d ch' + kc + '">' + c + '</span>').join('');
-    nm.className = 'nm t3d'; nm.textContent = TYPES[res.code][0]; rrE.className = 'rr'; rrE.textContent = '';
-    bg.classList.add('on');
-    for(const el of row.children){ el.classList.add('in'); PS.stop(2); shake(); flashBurst(rar === 'N' ? 1 : 2); buzz(50); emit('spark', W/2, H*.42, 22, {speed:16, g:.05, size:13, life:26, cols:['#fff','#ffe94a']}); await wait(rar === 'N' ? 240 : 300); }
-    await wait(180); nm.classList.add('in'); PS.keizoku(2); shake(); flashBurst(2); buzz(60); await wait(800);
-    bg.classList.remove('on');
-  }
+  if(P.gun && !skip){ PS.gun(); for(let k=0;k<5;k++) setTimeout(()=>{ if(!skip) emit('chip', -20, H*(.15+Math.random()*.7), 16, {dir:0, spread:.35, speed:26, g:.02, size:13, life:50}); }, k*110); await wait(950); }
+  if(P.freeze && !skip){ $('dark').classList.add('on'); await wait(900); $('dark').classList.remove('on'); }
+  cardImg = await pending; await fontsOk;
+  const bg = $('bang'), row = $('bangrow'), nm = $('bangnm'), rrE = $('bangrr');
   // パックが落ちてくる → 光が 青→緑→赤→金→虹 と格上げ（止まった色が格）
   const fr = $('ffront'); fr.innerHTML = '<div></div>'; PCard.mount(fr.firstChild, cardData());
   const fl = $('flipin'), fp = $('flip'), tl = $('tierlab'), pw = $('pw'), pk = $('pack'), hint = $('packhint');
