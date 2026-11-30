@@ -20,19 +20,33 @@ function dotTexture(){
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t;
 }
-function packTexture(){
+function packTexture(art){
   const W = 600, H = 924, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, W, H); ['#c9d2ff', '#ffffff', '#b3a2ff', '#ffcbe9', '#ffffff', '#a4e2ff', '#d5ccff'].forEach((k, i) => gr.addColorStop(i / 6, k));
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(22,18,43,.2)'; for (let x = 4; x < W; x += 12){ g.fillRect(x, 0, 4, H * TOP - 6); g.fillRect(x, H * .93, 4, H * .07); }
-  g.strokeStyle = 'rgba(22,18,43,.55)'; g.lineWidth = 3; g.setLineDash([12, 9]); g.beginPath(); g.moveTo(0, H * TOP); g.lineTo(W, H * TOP); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#16122b'; g.textAlign = 'center'; g.font = '900 78px "Noto Sans JP","Hiragino Sans",sans-serif'; g.fillText('POKER', W / 2, 250); g.fillText('TYPE', W / 2, 336);
-  const cx = W / 2, cy = 560, R = 150; g.beginPath(); g.arc(cx, cy, R, 0, 6.29); g.fillStyle = '#16122b'; g.fill(); g.lineWidth = 12; g.strokeStyle = '#ffcd50'; g.stroke();
-  g.fillStyle = '#ffcd50'; g.beginPath();
-  for (let t = 0; t <= 360; t += 4){ const a = t * Math.PI / 180, hx = 16 * Math.pow(Math.sin(a), 3), hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); g.lineTo(cx + hx * 5.4, cy - 18 + hy * 5.4); }
-  g.fill(); g.beginPath(); g.moveTo(cx - 14, cy + 30); g.lineTo(cx + 14, cy + 30); g.lineTo(cx + 40, cy + 110); g.lineTo(cx - 40, cy + 110); g.fill();
-  g.fillStyle = '#16122b'; g.beginPath(); g.roundRect(W / 2 - 150, 760, 300, 54, 27); g.fill(); g.fillStyle = '#fff'; g.font = '900 28px "Noto Sans JP","Hiragino Sans",sans-serif'; g.fillText('1パック 1枚入り', W / 2, 797);
-  g.strokeStyle = '#16122b'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8);
+  const F = '"Noto Sans JP","Hiragino Sans",sans-serif';
+  // 地：深い赤〜黒の箔に、斜めの金の筋
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#a3122a'); gr.addColorStop(.55, '#5a0716'); gr.addColorStop(1, '#22040c'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = .16; g.strokeStyle = '#ffd86b'; g.lineWidth = 14; for (let x = -H; x < W; x += 54){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); } g.restore();
+  // 上下の圧着の帯（金）
+  const band = (y, h) => { const b = g.createLinearGradient(0, y, 0, y + h); b.addColorStop(0, '#fff3b0'); b.addColorStop(.5, '#e0a521'); b.addColorStop(1, '#8a5a00'); g.fillStyle = b; g.fillRect(0, y, W, h); g.fillStyle = 'rgba(60,30,0,.35)'; for (let x = 4; x < W; x += 12) g.fillRect(x, y + 3, 4, h - 6); };
+  band(0, H * TOP - 4); band(H * .935, H * .065);
+  g.strokeStyle = 'rgba(255,240,180,.85)'; g.lineWidth = 3; g.setLineDash([12, 9]); g.beginPath(); g.moveTo(0, H * TOP); g.lineTo(W, H * TOP); g.stroke(); g.setLineDash([]);
+  // 絵の窓
+  const ax = 34, ay = 150, aw = W - 68, ah = 500;
+  g.save(); g.beginPath(); g.roundRect(ax, ay, aw, ah, 22); g.clip();
+  if (art){ const sc = Math.max(aw / art.width, ah / art.height), w = art.width * sc, h = art.height * sc; g.drawImage(art, ax + (aw - w) / 2, ay + (ah - h) * .46, w, h); }
+  else { g.fillStyle = '#16122b'; g.fillRect(ax, ay, aw, ah); }
+  const sh = g.createLinearGradient(0, ay + ah - 160, 0, ay + ah); sh.addColorStop(0, 'rgba(20,4,10,0)'); sh.addColorStop(1, 'rgba(20,4,10,.85)'); g.fillStyle = sh; g.fillRect(ax, ay + ah - 160, aw, 160);
+  g.restore();
+  const gold = g.createLinearGradient(0, 0, W, 0); gold.addColorStop(0, '#fff3b0'); gold.addColorStop(.5, '#ffc21a'); gold.addColorStop(1, '#b57600');
+  g.strokeStyle = gold; g.lineWidth = 9; g.beginPath(); g.roundRect(ax, ay, aw, ah, 22); g.stroke();
+  // 題字（面取りの金文字）
+  g.textAlign = 'center'; g.lineJoin = 'round';
+  const title = (txt, y, size) => { g.font = '900 ' + size + 'px ' + F; for (let k = 7; k >= 1; k--){ g.lineWidth = 12; g.strokeStyle = '#1a0603'; g.strokeText(txt, W / 2 + k * .5, y + k); g.fillStyle = '#7a4300'; g.fillText(txt, W / 2 + k * .5, y + k); }
+    g.lineWidth = 12; g.strokeStyle = '#1a0603'; g.strokeText(txt, W / 2, y); const t = g.createLinearGradient(0, y - size * .86, 0, y + size * .1); t.addColorStop(0, '#fffbd6'); t.addColorStop(.4, '#ffe066'); t.addColorStop(.55, '#ffb300'); t.addColorStop(1, '#ffe98a'); g.fillStyle = t; g.fillText(txt, W / 2, y); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(txt, W / 2, y - .5); };
+  title('3秒', 640, 96); title('ポーカー診断', 738, 72);
+  g.font = '900 24px ' + F; g.fillStyle = '#ffe9a8'; g.fillText('P O K E R   T Y P E   C A R D', W / 2, 790);
+  g.fillStyle = '#16122b'; g.beginPath(); g.roundRect(W / 2 - 140, 808, 280, 46, 23); g.fill(); g.strokeStyle = gold; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '900 24px ' + F; g.fillText('1パック 1枚入り', W / 2, 840);
+  g.strokeStyle = gold; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const FOIL_V = `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
@@ -41,7 +55,7 @@ const FOIL_F = `uniform sampler2D map; uniform float time; uniform vec3 glow; un
 void main(){ vec3 base = texture2D(map, vUv).rgb; float fr = 1. - abs(dot(normalize(vN), normalize(vV)));
   float ph = vUv.x * 1.6 + vUv.y * 2.4 + fr * 3. + time * .35; vec3 rb = .5 + .5 * cos(6.2831 * (ph + vec3(0., .33, .67)));
   float st = pow(.5 + .5 * sin((vUv.x + vUv.y) * 5. - time * 2.4), 6.);
-  vec3 col = base * (.56 + .2 * st) + rb * (.07 + .2 * fr) + glow * glowAmt * (.3 + fr);
+  vec3 col = base * (.82 + .3 * st) + rb * (.05 + .22 * fr) + glow * glowAmt * (.3 + fr);
   gl_FragColor = vec4(col, alpha); }`;
 const HOLO_F = `uniform float time; uniform float amt; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
 void main(){ float fr = 1. - abs(dot(normalize(vN), normalize(vV))); float ph = vUv.x * 1.2 + vUv.y * 1.8 + fr * 4. + time * .5;
@@ -93,7 +107,9 @@ async function start(host, opt){
   }
 
   // パック（下の本体と、破って飛ばす上の帯）
-  const ptex = packTexture();
+  const packArt = await new Promise(ok => { if (!opt.packArt) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = opt.packArt; });
+  try { await document.fonts.load('900 40px "Noto Sans JP"', '3秒ポーカー診断1パック枚入り'); } catch(e){}
+  const ptex = packTexture(packArt);
   const mkFoil = () => new THREE.ShaderMaterial({ uniforms: { map: { value: ptex }, time: U.time, glow: { value: new THREE.Color(0xffffff) }, glowAmt: { value: 0 }, alpha: { value: 1 } }, vertexShader: FOIL_V, fragmentShader: FOIL_F, side: THREE.DoubleSide, transparent: true });
   const pack = new THREE.Group(); scene.add(pack); pack.visible = !doorTex;
   const gB = new THREE.PlaneGeometry(PW, PH * (1 - TOP), 1, 1), gT = new THREE.PlaneGeometry(PW, PH * TOP, 1, 1);
