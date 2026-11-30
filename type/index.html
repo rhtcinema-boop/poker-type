@@ -633,7 +633,7 @@ async function pack3D(P, rar){
   const W = fx.width/DPR, H = fx.height/DPR, tl = $('tierlab3'), pad = $('tearpad'), hint = $('packhint'), bg = $('bang'), rrE = $('bangrr');
   const names = ['', 'チャンス', '好機', '激アツ', '超激アツ', '確定'], tcl = ['', ' c1', ' c2', ' c3', '', ' c5'];
   let st;
-  try { show('sStage'); st = await Stage3D.start($('stage3d'), { card: PCard.draw(document.createElement('canvas'), cardData()), back: ASSET + 'cardback.jpg', door: ASSET + 'bg-door.jpg', inside: ASSET + 'bg-inside.jpg', rar, skip: ()=>skip }); }
+  try { show('sStage'); st = await Stage3D.start($('stage3d'), { card: PCard.draw(document.createElement('canvas'), cardData()), back: ASSET + 'cardback.jpg', door: ASSET + 'bg-door.jpg', inside: ASSET + 'bg-inside.jpg', packArt: ASSET + 'key-type.jpg', rar, skip: ()=>skip }); }
   catch(e){ console.warn(e); return false; }
   tl.innerHTML = '';
   // 扉の絵があるとき：扉の合わせ目が格の色に光っていく → 激アツ → 扉が開く → 中からパック
