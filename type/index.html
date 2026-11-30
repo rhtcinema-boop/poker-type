@@ -101,8 +101,8 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 .ts u{text-decoration:none;font:900 clamp(10px,3vw,12px)/1.2 var(--body);color:#fff;margin-top:5px;white-space:nowrap;height:1.2em}
 .tcode{display:flex;justify-content:center;width:100%;min-width:0;flex:none;gap:3px;height:clamp(50px,15vw,60px);align-items:center}
 .tcode b{width:clamp(27px,8.2vw,33px);height:clamp(38px,11.4vw,46px);display:grid;place-items:center;border-radius:7px;font:900 clamp(22px,6.8vw,28px)/1 var(--disp);color:#fff;border:2px solid var(--ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 var(--ink);background:var(--tc,#ff3b5c)}
-.tcode.tfl b{animation:tflip .32s ease-out both}.tcode.tfl b:nth-child(2){animation-delay:.05s}.tcode.tfl b:nth-child(3){animation-delay:.1s}.tcode.tfl b:nth-child(4){animation-delay:.15s}
-@keyframes tflip{from{transform:rotateX(90deg) scale(.8)}}
+.tcode.tfl b{animation:tflip .18s ease-out both}.tcode.tfl b:nth-child(2){animation-delay:.03s}.tcode.tfl b:nth-child(3){animation-delay:.06s}.tcode.tfl b:nth-child(4){animation-delay:.09s}
+@keyframes tflip{from{transform:rotateX(70deg);opacity:.2}}
 .tfan{position:relative;width:100%;height:calc(clamp(50px,15vw,60px) + 5px + 1.2 * clamp(10px,3vw,12px))}
 .tfan canvas{position:absolute;left:50%;bottom:4px;height:112%;width:auto;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.6);transform-origin:50% 120%}
 .tfan canvas:nth-child(1){transform:translateX(-50%) rotate(-19deg)}
@@ -117,6 +117,30 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 #sStart .tlogo{left:50%;right:auto;width:min(74vw,calc(24vh * 1.53),330px);top:calc(40px + env(safe-area-inset-top));margin-left:calc(min(74vw,calc(24vh * 1.53),330px) / -2);animation:tin .5s cubic-bezier(.2,1.6,.4,1) both}
 #sStart::after{content:"";position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(rgba(8,5,24,.6),transparent);pointer-events:none;z-index:1}
 #sStart .startbox{padding-top:44px;background:linear-gradient(transparent,rgba(10,6,30,.86) 26%)}
+
+/* 開いた直後：絵・字・カードがそろうまで暗い幕で隠す（半分だけの絵や黄色い下地を見せない） */
+#boot{position:absolute;inset:0;z-index:200;background:#0d0922;display:grid;place-items:center;transition:opacity .35s}
+#boot i{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,201,60,.25);border-top-color:#ffc93c;animation:spin .8s linear infinite}
+#app.ready #boot{opacity:0;pointer-events:none}
+#sStart{background-color:#0d0922}
+#sStart .tlogo{animation:none;opacity:0}
+#app.ready #sStart .tlogo{opacity:1;animation:tin .5s cubic-bezier(.2,1.6,.4,1) both}
+/* 縦が短い画面（アプリ内ブラウザ・バーが出ている時）：ロゴと2枠を詰めてキャラを隠さない */
+@media (max-height:720px){
+  #sStart .tlogo{width:min(62vw,calc(19vh * 1.53),300px);margin-left:calc(min(62vw,calc(19vh * 1.53),300px) / -2);top:calc(30px + env(safe-area-inset-top))}
+  #sStart .startbox{gap:6px;padding-top:30px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .ts{padding:8px 4px 6px} .ts span{display:none} .ts u{margin-top:2px} .ts strong{margin-top:3px}
+  .tcode{height:44px} .tcode b{height:36px;width:27px;font-size:21px}
+  .tfan{height:calc(44px + 2px + 1.2 * clamp(10px,3vw,12px))}
+  #bStart{padding:13px 10px 15px !important;font-size:26px !important}
+}
+
+#sStart{background-image:none !important}
+#tbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .4s}
+#tbg.ld{opacity:1}
+.tfan img{position:absolute;left:50%;bottom:0;height:145%;width:auto;transform:translateX(-50%);opacity:0;transition:opacity .3s;animation:tfanp 1.8s ease-in-out infinite}
+.tfan img.ld{opacity:1}
+@keyframes tfanp{50%{transform:translateX(-50%) translateY(-4px) scale(1.04)}}
 
 /* 問題（背景の光は外周だけ。中央は白く静かに） */
 #sQ{gap:8px}
@@ -442,14 +466,15 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
   <button class="tb" id="bSnd" aria-label="音">♪</button>
   <button class="tb" id="bHelp" aria-label="説明">?</button>
 
+  <div id="boot"><i></i></div>
   <section class="scr on" id="sStart">
-    <div class="trays"></div>
+    <img id="tbg" src="../assets/key-type.webp" alt="" onload="this.classList.add('ld')"><div class="trays"></div>
     <div class="tlogo"><img src="../assets/logo.webp" alt="10秒ポーカー診断"></div>
     <div class="tled"></div>
     <div class="startbox">
       <div class="tsell">
         <div class="ts"><em>1</em><div class="tcode" id="tcode"><b>T</b><b>A</b><b>Q</b><b>G</b></div><u id="tname">&nbsp;</u><strong>ポーカー性格診断</strong><span>あなたは全16タイプのどれ？</span></div>
-        <div class="ts"><em>2</em><div class="tfan" id="tfan"></div><strong>カードが当たる</strong><span>診断結果があなたのカードに</span></div>
+        <div class="ts"><em>2</em><div class="tfan"><img src="../assets/title-fan.webp" alt="" onload="this.classList.add('ld')"></div><strong>カードが当たる</strong><span>診断結果があなたのカードに</span></div>
       </div>
       <div class="lead">大社長と6番勝負 ・ 約1分</div>
       <button class="gbtn gold" id="bStart">勝負する</button>
@@ -1053,18 +1078,12 @@ let helpThenStart = false;
 (function(){
   const codes = Object.keys(TYPES); let i = 0;
   function tick(){ const c = codes[i++ % codes.length], el = $('tcode'); [...el.children].forEach((b,k)=>b.textContent = c[k]); el.style.setProperty('--tc', COLORS[c.slice(0,2)]); $('tname').textContent = TYPES[c][0]; el.classList.remove('tfl'); void el.offsetWidth; el.classList.add('tfl'); }
-  tick(); setInterval(()=>{ if($('sStart').classList.contains('on')) tick(); }, 1500);
-  const pick = [['N','TPSG','art'],['R','LAQF','art-r'],['UR','TAQG','art-ur']];
-  Promise.all(pick.map(p=>loadImg(ASSET + p[2] + '/' + p[1] + '.jpg'))).then(async arts=>{
-    try{ await document.fonts.ready; }catch(e){}
-    pick.forEach((p,n)=>{ const code = p[1], t = TYPES[code], c = CARD[code];
-      const pr = [code[0]==='T'?70:30, code[1]==='A'?75:25, code[2]==='Q'?80:20, code[3]==='G'?78:33];
-      const stats = AXES.map((x,k)=>{ const left = pr[k] >= 50; return [left ? x[1] : x[3], left ? pr[k] : 100-pr[k]]; });
-      const cv = document.createElement('canvas');
-      PCard.draw(cv, { rar:p[0], code, name:t[0], tag:stats[0][0]+' × '+stats[1][0], col:COLORS[code.slice(0,2)], ability:[c[1], t[2]], move:[c[2], c[3]], stats, flavor:t[1], no:c[0], total:16, art:arts[n], game:'10秒ポーカー診断' });
-      $('tfan').appendChild(cv); });
-  });
+  tick(); setInterval(()=>{ if($('sStart').classList.contains('on')) tick(); }, 2200);
 })();
+
+// 開いた直後の幕：タイトルの絵・ロゴ・字・カードがそろったら外す（長くても6秒）
+Promise.race([ Promise.all([loadImg(ASSET + 'key-type.webp'), loadImg(ASSET + 'logo.webp'), loadImg(ASSET + 'title-fan.webp'), (document.fonts && document.fonts.ready) || 0]), new Promise(r=>setTimeout(r, 8000)) ])
+  .catch(()=>{}).then(()=>requestAnimationFrame(()=>$('app').classList.add('ready')));
 $('bStart').onclick = ()=>{ PS.unlock(); if(seenHelp){ start(); } else { helpThenStart = true; $('bClose').textContent = 'はじめる'; $('help').classList.add('on'); } };
 $('bRetry').onclick = start;
 { let dx = 0, dy = 0; const rw = $('rwrap'); rw.addEventListener('pointerdown', e=>{ dx = e.clientX; dy = e.clientY; }); rw.addEventListener('pointerup', e=>{ if(Math.abs(e.clientX-dx) + Math.abs(e.clientY-dy) < 10){ rw.classList.toggle('zoom'); if(rw.classList.contains('zoom')) $('sRes').scrollTop = 0; } }); }
