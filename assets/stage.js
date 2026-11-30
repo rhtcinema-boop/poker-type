@@ -43,7 +43,7 @@ function packTexture(art){
   g.textAlign = 'center'; g.lineJoin = 'round';
   const title = (txt, y, size) => { g.font = '900 ' + size + 'px ' + F; for (let k = 7; k >= 1; k--){ g.lineWidth = 12; g.strokeStyle = '#1a0603'; g.strokeText(txt, W / 2 + k * .5, y + k); g.fillStyle = '#7a4300'; g.fillText(txt, W / 2 + k * .5, y + k); }
     g.lineWidth = 12; g.strokeStyle = '#1a0603'; g.strokeText(txt, W / 2, y); const t = g.createLinearGradient(0, y - size * .86, 0, y + size * .1); t.addColorStop(0, '#fffbd6'); t.addColorStop(.4, '#ffe066'); t.addColorStop(.55, '#ffb300'); t.addColorStop(1, '#ffe98a'); g.fillStyle = t; g.fillText(txt, W / 2, y); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(txt, W / 2, y - .5); };
-  title('3秒', 640, 96); title('ポーカー診断', 738, 72);
+  title('10秒', 640, 96); title('ポーカー診断', 738, 72);
   g.font = '900 24px ' + F; g.fillStyle = '#ffe9a8'; g.fillText('P O K E R   T Y P E   C A R D', W / 2, 790);
   g.fillStyle = '#16122b'; g.beginPath(); g.roundRect(W / 2 - 140, 808, 280, 46, 23); g.fill(); g.strokeStyle = gold; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '900 24px ' + F; g.fillText('1パック 1枚入り', W / 2, 840);
   g.strokeStyle = gold; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
@@ -108,7 +108,7 @@ async function start(host, opt){
 
   // パック（下の本体と、破って飛ばす上の帯）
   const packArt = await new Promise(ok => { if (!opt.packArt) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = opt.packArt; });
-  try { await document.fonts.load('900 40px "Noto Sans JP"', '3秒ポーカー診断1パック枚入り'); } catch(e){}
+  try { await document.fonts.load('900 40px "Noto Sans JP"', '10秒ポーカー診断1パック枚入り'); } catch(e){}
   const ptex = packTexture(packArt);
   const mkFoil = () => new THREE.ShaderMaterial({ uniforms: { map: { value: ptex }, time: U.time, glow: { value: new THREE.Color(0xffffff) }, glowAmt: { value: 0 }, alpha: { value: 1 } }, vertexShader: FOIL_V, fragmentShader: FOIL_F, side: THREE.DoubleSide, transparent: true });
   const pack = new THREE.Group(); scene.add(pack); pack.visible = !doorTex;
