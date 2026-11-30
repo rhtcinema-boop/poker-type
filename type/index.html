@@ -110,7 +110,13 @@ body{font-family:var(--body);font-weight:900;color:var(--ink);overflow:hidden;to
 .tfan canvas:nth-child(3){transform:translateX(-50%) scale(1.1);box-shadow:0 0 14px 3px rgba(255,214,90,.9),0 3px 8px rgba(0,0,0,.6);animation:tfanp 1.6s ease-in-out infinite}
 @keyframes tfanp{50%{transform:translateX(-50%) translateY(-4px) scale(1.14)}}
 #sStart .startbox .lead{background:none;padding:0;color:#fff;font-size:12.5px;text-shadow:0 1px 3px #000}
-@media (max-height:620px){ #sStart .startbox{gap:6px;padding-bottom:calc(14px + env(safe-area-inset-bottom))} .ts{padding:9px 4px 6px} .ts span{display:none} #bStart{padding:13px 10px 15px !important;font-size:26px !important} .tlogo{left:9%;right:9%;top:calc(20px + env(safe-area-inset-top))} }
+@media (max-height:620px){ #sStart .startbox{gap:6px;padding-bottom:calc(14px + env(safe-area-inset-bottom))} .ts{padding:9px 4px 6px} .ts span{display:none} #bStart{padding:13px 10px 15px !important;font-size:26px !important}  }
+
+/* タイトルの配置：ロゴは絵の上の空き（天井）に収め、キャラを隠さない */
+#sStart .trays,#sStart .tled{display:none}
+#sStart .tlogo{left:50%;right:auto;width:min(74vw,calc(24vh * 1.53),330px);top:calc(40px + env(safe-area-inset-top));margin-left:calc(min(74vw,calc(24vh * 1.53),330px) / -2);animation:tin .5s cubic-bezier(.2,1.6,.4,1) both}
+#sStart::after{content:"";position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(rgba(8,5,24,.6),transparent);pointer-events:none;z-index:1}
+#sStart .startbox{padding-top:44px;background:linear-gradient(transparent,rgba(10,6,30,.86) 26%)}
 
 /* 問題（背景の光は外周だけ。中央は白く静かに） */
 #sQ{gap:8px}
